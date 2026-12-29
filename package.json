@@ -1,0 +1,13 @@
+{
+  "name": "mesa-var",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "servidor": "npx --yes serve@14 -l 8000 ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

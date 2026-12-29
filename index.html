@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#051c1f" />
+    <title>Mesa VAR amateur</title>
+    <meta
+      name="claude:search"
+      content="Mesa de videoarbitraje para futbol amateur, tipo VAR, adaptada a celular y computadora. Carga videos de hasta cuatro cámaras, los sincroniza, avanza cuadro por cuadro, mide el fuera de juego en metros con cámara fija o con la línea del área en videos de TV y lleva el acta de revisiones por equipo. Se instala como app en celular, tableta y computadora, y funciona sin internet. Pantalla oscura de transmisión con acentos rojos; en celular el video queda fijo arriba y las secciones van en pestañas."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="iconos/icono-192.png" />
+    <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mesa VAR" />
+    <link rel="stylesheet" href="estilos.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <span class="logo">VAR</span>
+        <div>
+          <h1>Mesa VAR amateur</h1>
+          <p id="match" class="soft">Local vs. Visitante</p>
+        </div>
+      </div>
+      <label class="file primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 6.5 8.5h3.5V15h4V8.5h3.5zM5 18h14v3H5z" />
+        </svg>
+        <span>Cargar videos</span>
+        <input id="files" type="file" accept="video/*" multiple aria-label="Cargar videos" />
+      </label>
+    </header>
+
+    <main class="app">
+      <section class="stage">
+        <div class="live">
+          <div class="screen">
+            <canvas id="main" width="1280" height="720" aria-label="Cámara principal"></canvas>
+            <canvas id="lupa" width="240" height="240" aria-hidden="true" hidden></canvas>
+            <span id="camName" class="tag tl"></span>
+            <span id="chip" class="tag tr"></span>
+          </div>
+          <p id="msg" class="toast" role="status">
+            Jugada de ejemplo. Carga tus videos para revisar una real; no salen de tu dispositivo.
+          </p>
+          <div class="time">
+            <input
+              id="seek"
+              type="range"
+              min="0"
+              max="5"
+              step="0.001"
+              value="2"
+              aria-label="Posición en la jugada"
+            />
+            <span id="clock"></span>
+          </div>
+          <div class="transport">
+            <button id="b10" aria-label="Diez cuadros atrás">−10</button>
+            <button id="b1" aria-label="Un cuadro atrás">−1</button>
+            <button id="play" aria-label="Reproducir"></button>
+            <button id="f1" aria-label="Un cuadro adelante">+1</button>
+            <button id="f10" aria-label="Diez cuadros adelante">+10</button>
+          </div>
+        </div>
+        <div id="cams" class="cams"></div>
+        <div class="opts">
+          <select id="rate" aria-label="Velocidad">
+            <option value="1">1×</option>
+            <option value=".5">0.5×</option>
+            <option value=".25" selected>0.25×</option>
+            <option value=".1">0.1×</option>
+          </select>
+          <select id="fps" aria-label="Cuadros por segundo del video">
+            <option value="25">25 fps</option>
+            <option value="30" selected>30 fps</option>
+            <option value="50">50 fps</option>
+            <option value="60">60 fps</option>
+            <option value="120">120 fps</option>
+          </select>
+          <select id="zoom" aria-label="Acercamiento">
+            <option value="1">Zoom 1×</option>
+            <option value="2" selected>Zoom 2×</option>
+            <option value="4">Zoom 4×</option>
+          </select>
+          <button id="solo" aria-pressed="false">Sincronizar esta cámara</button>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="tabs" role="tablist">
+          <button id="tOff" role="tab" aria-selected="true" aria-controls="pOff">Fuera de juego</button>
+          <button id="tActa" role="tab" aria-selected="false" aria-controls="pActa">Acta</button>
+        </div>
+
+        <section id="pOff" class="panel show" role="tabpanel" aria-labelledby="tOff">
+          <h2>Fuera de juego</h2>
+          <div class="seg" role="group" aria-label="Método de medición">
+            <button id="kLin" aria-pressed="false">Línea del área</button>
+            <button id="kCal" aria-pressed="true">Esquinas (metros)</button>
+          </div>
+          <p id="kHelp" class="soft"></p>
+          <p id="res" class="res" role="status"></p>
+          <div id="gauge" class="gauge" aria-hidden="true">
+            <div id="band" class="band"></div>
+            <i class="def"></i><i id="attM" class="att"></i> <span class="g1">← Meta</span
+            ><span class="g2">Defensor</span>
+          </div>
+          <p id="why" class="soft"></p>
+          <ol class="steps">
+            <li>
+              <button id="mCal"><b>Paso 1</b><span id="s1">Esquinas del área</span></button>
+            </li>
+            <li>
+              <button id="mDef"><b>Paso 2</b>Defensor</button>
+            </li>
+            <li>
+              <button id="mAtt"><b>Paso 3</b>Atacante</button>
+            </li>
+          </ol>
+          <div id="linOpts" class="row" hidden>
+            <button id="mLin2">Segunda línea (opcional)</button>
+            <button id="flip">Cambiar lado de la meta</button>
+          </div>
+          <button id="clear">Borrar marcas</button>
+          <details id="refBox">
+            <summary>Medidas de referencia</summary>
+            <div class="fields">
+              <label class="f wide"
+                >Referencia en la cancha
+                <select id="ref">
+                  <option value="16.5,40.32">Área grande reglamentaria</option>
+                  <option value="5.5,18.32">Área chica reglamentaria</option>
+                  <option value="x">Medidas propias</option>
+                </select>
+              </label>
+              <label class="f"
+                >Fondo (m)<input id="rw" type="number" min="1" step="0.01" value="16.5" inputmode="decimal"
+              /></label>
+              <label class="f"
+                >Ancho (m)<input id="rl" type="number" min="1" step="0.01" value="40.32" inputmode="decimal"
+              /></label>
+            </div>
+          </details>
+          <details>
+            <summary>Cómo marcar bien</summary>
+            <p class="soft">
+              Marca el piso justo debajo de la parte del cuerpo más adelantada con la que se puede anotar;
+              brazos y manos no cuentan. El defensor es el penúltimo rival, contando al portero. Puedes
+              arrastrar cada marca.
+            </p>
+            <p class="soft">
+              La cámara debe estar fija. Si se mueve, marca de nuevo las esquinas. Un gran angular curva las
+              líneas y aumenta el error.
+            </p>
+          </details>
+        </section>
+
+        <section id="pActa" class="panel" role="tabpanel" aria-labelledby="tActa">
+          <h2>Acta de revisiones</h2>
+          <div class="teams">
+            <div class="team">
+              <label class="f">Local<input id="ta" value="Local" maxlength="30" /></label
+              ><span id="pa" class="pips"></span>
+            </div>
+            <div class="team">
+              <label class="f">Visitante<input id="tb" value="Visitante" maxlength="30" /></label
+              ><span id="pb" class="pips"></span>
+            </div>
+          </div>
+          <p id="left" class="soft"></p>
+          <div class="fields">
+            <label class="f">La pide<select id="who"></select></label>
+            <label class="f"
+              >Jugada<select id="kind">
+                <option>Gol</option>
+                <option>Penal</option>
+                <option>Roja directa</option>
+                <option>Identidad equivocada</option>
+              </select></label
+            >
+            <label class="f"
+              >Minuto<input id="min" type="number" min="0" max="130" placeholder="Ej. 63" inputmode="numeric"
+            /></label>
+          </div>
+          <div class="row">
+            <button id="keep">Se mantiene la decisión</button>
+            <button id="change" class="go">Se cambia la decisión</button>
+          </div>
+          <ol id="log"></ol>
+          <div class="row">
+            <button id="undo">Deshacer la última</button><button id="copy">Copiar acta</button>
+          </div>
+          <p class="soft">
+            Cada equipo tiene dos revisiones y conserva la suya si la decisión cambia. Decide siempre el
+            árbitro.
+          </p>
+        </section>
+      </aside>
+    </main>
+    <script src="mesa.js"></script>
+    <script>
+      // Guarda la app para usarla sin internet. Solo funciona en https o en localhost.
+      if ("serviceWorker" in navigator && location.protocol !== "file:")
+        navigator.serviceWorker.register("sw.js");
+    </script>
+  </body>
+</html>
